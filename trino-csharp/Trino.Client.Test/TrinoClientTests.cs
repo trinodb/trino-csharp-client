@@ -223,6 +223,42 @@ namespace Trino.Client.Test
             }
         }
 
+        /// <summary>
+        /// Test that enriched exceptions are handled properly by the client.
+        /// </summary>
+        [TestMethod]
+        public void TrinoEnrichedExceptionTest()
+        {
+            using (TrinoTestServer server = TrinoTestServer.Create("trino_enriched_exception_test.txt"))
+            {
+                TrinoConnectionProperties properties = server.GetConnectionProperties();
+                properties.SessionProperties = new Dictionary<string, string>() { { "query_cache_enabled", "false" } };
+                properties.Catalog = "delta";
+                string query = @"SELECT 'i' = 0";
+
+                try
+                {
+
+                    while (true)
+                    {
+                        using (TrinoConnection tc = new(properties))
+                        {
+                            CancellationTokenSource cancellationTokenSource = new();
+                            using (IDbCommand trinoCommand = new TrinoCommand(tc, query, TimeSpan.MaxValue, null, null))
+                            {
+                                IDataReader reader = trinoCommand.ExecuteReader(CommandBehavior.CloseConnection);
+                                while (reader.Read()) ;
+                            }
+                        }
+                    }
+                }
+                catch (Exception ae)
+                {
+                    Assert.AreEqual(ae.Message, "One or more errors occurred. (line 1:12: Cannot apply operator: varchar(1) = integer)");
+                }
+            }
+        }
+
         private readonly string[] columnColumnNames = ["TABLE_CATALOG", "TABLE_SCHEMA", "TABLE_NAME", "COLUMN_NAME", "ORDINAL_POSITION", "COLUMN_DEFAULT", "IS_NULLABLE", "DATA_TYPE"];
         private readonly string[] availableSchemas = ["catalogs", "schemas", "schemata", "tables", "columns", "views", "functions", "sessions"];
         private readonly string[] firstRowColumns = ["delta", "nyc", "request_by_region", "region", "1", "", "YES", "varchar"];
