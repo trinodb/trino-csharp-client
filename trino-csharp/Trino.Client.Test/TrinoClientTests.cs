@@ -25,12 +25,15 @@ namespace Trino.Client.Test
                     {
                         TrinoDataReader reader = (TrinoDataReader)trinoCommand.ExecuteReader(CommandBehavior.CloseConnection);
                         reader.Read();
+                        Assert.AreEqual(typeof(DateTime), reader.GetFieldType(0));
                         DateTime col1DateTime = reader.GetDateTime(0);
                         Assert.AreEqual(DateTime.Parse("2024-01-02 01:02:03.456"), col1DateTime);
+                        Assert.AreEqual(typeof(DateTimeOffset), reader.GetFieldType(1));
                         DateTime col2DateTime = reader.GetDateTime(1);
                         Assert.AreEqual(DateTime.Parse("2024-01-02 01:02:03.456"), col2DateTime);
                         DateTimeOffset col2DateTimeOffset = reader.GetDateTimeOffset(1);
                         Assert.AreEqual(DateTimeOffset.Parse("2024-01-02 01:02:03.456 +05:00"), col2DateTimeOffset);
+                        Assert.AreEqual(typeof(DateTimeOffset), reader.GetFieldType(2));
                         DateTime col3DateTime = reader.GetDateTime(2);
                         Assert.AreEqual(DateTime.Parse("2024-01-02 01:02:03.456789"), col3DateTime);
                         DateTimeOffset col3DateTimeOffset = reader.GetDateTimeOffset(2);
@@ -39,6 +42,20 @@ namespace Trino.Client.Test
                     }
                 }
             }
+        }
+
+        [DataTestMethod]
+        [DataRow("timestamp with time zone", typeof(DateTimeOffset))]
+        [DataRow("timestamp(3) with time zone", typeof(DateTimeOffset))]
+        [DataRow("timestamp(6) with time zone", typeof(DateTimeOffset))]
+        [DataRow("timestamp", typeof(DateTime))]
+        [DataRow("timestamp(3)", typeof(DateTime))]
+        [DataRow("date", typeof(DateTime))]
+        public void TestGetClrTypeFromTrinoTypeTemporalTypes(string trinoType, Type expectedType)
+        {
+            TrinoColumn column = new TrinoColumn { name = "test_col", type = trinoType };
+            Type actualType = TrinoTypeConverters.GetClrTypeFromTrinoType(column);
+            Assert.AreEqual(expectedType, actualType);
         }
 
         /// <summary>
