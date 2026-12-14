@@ -34,15 +34,19 @@ namespace Trino.Client.Test
 
         private void StartServer(string testFile, TimeSpan waitBetweenResponses)
         {
+            string resolvedPath = Path.IsPathRooted(testFile) || File.Exists(testFile)
+    ? testFile
+    : Path.Combine(AppContext.BaseDirectory, "Scripts", Path.GetFileName(testFile));
+
             // Check testFile exists before starting
-            if (!File.Exists(testFile))
+            if (!File.Exists(resolvedPath))
             {
                 throw new FileNotFoundException(testFile);
             }
 
             this.serverTask = new Task(() =>
             {
-                this.ConfigureTest(testFile, waitBetweenResponses);
+                this.ConfigureTest(resolvedPath, waitBetweenResponses);
             });
             this.serverTask.Start();
         }

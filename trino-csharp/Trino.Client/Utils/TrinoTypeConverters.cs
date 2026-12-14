@@ -42,7 +42,7 @@ namespace Trino.Client.Utils
         public const string TRINO_IP = "ipaddress";
 
         private static readonly string TrinoDateFormat = "yyyy-MM-dd";
-        
+
         // DateTime formatter is not used: "yyyy-MM-dd HH\\:mm\\:ss.ffffff";
         // Instead a regex is used to parse the timestamp to allow extraction of the timezone.
         // "K" is the offset only.
@@ -228,8 +228,9 @@ namespace Trino.Client.Utils
                 case TRINO_TIME_WITH_TIME_ZONE:
                     // No time with time zone in C#
                     return typeof(string);
-                case TRINO_TIMESTAMP:
                 case TRINO_TIMESTAMP_WITH_TIME_ZONE:
+                    return typeof(DateTimeOffset);
+                case TRINO_TIMESTAMP:
                 case TRINO_DATE:
                 case TRINO_INTERVAL_YEAR_TO_MONTH:
                     return typeof(DateTime);

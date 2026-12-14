@@ -1,10 +1,11 @@
-using Trino.Client.Types;
-
 using System.Data;
 using System.Data.Common;
 using System.Diagnostics;
-using Trino.Data.ADO.Server;
+using Trino.Client.Model.StatementV1;
+using Trino.Client.Types;
+using Trino.Client.Utils;
 using Trino.Data.ADO.Client;
+using Trino.Data.ADO.Server;
 
 namespace Trino.Client.Test
 {
@@ -25,12 +26,15 @@ namespace Trino.Client.Test
                     {
                         TrinoDataReader reader = (TrinoDataReader)trinoCommand.ExecuteReader(CommandBehavior.CloseConnection);
                         reader.Read();
+                        Assert.AreEqual(typeof(DateTime), reader.GetFieldType(0));
                         DateTime col1DateTime = reader.GetDateTime(0);
                         Assert.AreEqual(DateTime.Parse("2024-01-02 01:02:03.456"), col1DateTime);
+                        Assert.AreEqual(typeof(DateTimeOffset), reader.GetFieldType(1));
                         DateTime col2DateTime = reader.GetDateTime(1);
                         Assert.AreEqual(DateTime.Parse("2024-01-02 01:02:03.456"), col2DateTime);
                         DateTimeOffset col2DateTimeOffset = reader.GetDateTimeOffset(1);
                         Assert.AreEqual(DateTimeOffset.Parse("2024-01-02 01:02:03.456 +05:00"), col2DateTimeOffset);
+                        Assert.AreEqual(typeof(DateTimeOffset), reader.GetFieldType(2));
                         DateTime col3DateTime = reader.GetDateTime(2);
                         Assert.AreEqual(DateTime.Parse("2024-01-02 01:02:03.456789"), col3DateTime);
                         DateTimeOffset col3DateTimeOffset = reader.GetDateTimeOffset(2);
@@ -39,6 +43,20 @@ namespace Trino.Client.Test
                     }
                 }
             }
+        }
+
+        [DataTestMethod]
+        [DataRow("timestamp with time zone", typeof(DateTimeOffset))]
+        [DataRow("timestamp(3) with time zone", typeof(DateTimeOffset))]
+        [DataRow("timestamp(6) with time zone", typeof(DateTimeOffset))]
+        [DataRow("timestamp", typeof(DateTime))]
+        [DataRow("timestamp(3)", typeof(DateTime))]
+        [DataRow("date", typeof(DateTime))]
+        public void TestGetClrTypeFromTrinoTypeTemporalTypes(string trinoType, Type expectedType)
+        {
+            TrinoColumn column = new TrinoColumn { name = "test_col", type = trinoType };
+            Type actualType = TrinoTypeConverters.GetClrTypeFromTrinoType(column);
+            Assert.AreEqual(expectedType, actualType);
         }
 
         /// <summary>
@@ -459,9 +477,6 @@ namespace Trino.Client.Test
                             Assert.AreEqual(DateTimeOffset.Parse("2023-04-04 01:02:03.2 +00:00"), idr.GetValue(21));
                             Assert.AreEqual("timestamp_with_timezone_column5", tableWithSchema.Columns[21].ToString());
 
-                            Assert.AreEqual(typeof(DateTimeOffset), idr.GetValue(21).GetType());
-                            Assert.AreEqual(DateTimeOffset.Parse("2023-04-04 01:02:03.2 +00:00"), idr.GetValue(21));
-                            Assert.AreEqual("timestamp_with_timezone_column5", tableWithSchema.Columns[21].ToString());
 
                             Assert.AreEqual(typeof(DateTimeOffset), idr.GetValue(22).GetType());
                             Assert.AreEqual(DateTimeOffset.Parse("2023-04-04 01:02:03 +00:00"), idr.GetValue(22));
